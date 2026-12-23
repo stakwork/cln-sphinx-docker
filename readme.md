@@ -30,8 +30,9 @@ Everything is driven by GitHub releases (`.github/workflows/publish.yml`):
 3. Publish a GitHub **pre-release** with the new version as the tag, e.g. `v0.4.0`.
    CI builds amd64 + arm64 and pushes `ghcr.io/stakwork/cln-sphinx:v0.4.0`.
 4. Run it on a staging swarm (set `version: "v0.4.0"` on the cln node in that
-   swarm's `vol/<project>/config.yaml` and restart). Restart the mixer after
-   CLN: it doesn't reopen its stream to the interceptor.
+   swarm's `vol/<project>/config.yaml` and restart). With a mixer older
+   than v0.6.52, restart it after CLN: it doesn't reopen its stream to the
+   interceptor.
 5. When it is good, edit the release and untick "pre-release". Republishing
    as a full release pushes the same build as `:latest`, which is what swarm
    hosts pull via `scripts/update.sh cln`.

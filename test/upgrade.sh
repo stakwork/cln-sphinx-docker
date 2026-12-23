@@ -1,7 +1,7 @@
 #!/bin/bash
 # Upgrades the LSP's CLN in place, the way a box does it (new image, same
 # volume), and checks before and after that a wallet on its mixer can receive
-# and pay.
+# and pay, and that the node forwards. The mixer keeps running throughout.
 #
 #   test/upgrade.sh <old image> <new image>
 set -euo pipefail
@@ -51,6 +51,10 @@ mixer_listens() { grep -q "all subscriptions sent" <<< "$(dc logs mixer)"; }
 connected() { wallet GET /health | jq -e .connected; }
 settled() { is "$(wallet GET "/invoice/$1" | jq -r .state)" settled; }
 
+forwards() { # alice pays bob through the LSP
+  local inv; inv=$(cln bob invoice 1000sat "forward-$RANDOM$RANDOM" x | jq -r .bolt11)
+  cln alice xpay "$inv" | jq -e .payment_preimage
+}
 receives() { # alice pays the wallet, which only the interceptor can deliver
   local r; r=$(wallet POST /invoice '{"sats":50000}')
   cln alice xpay "$(jq -r .invoice <<< "$r")" | jq -e .payment_preimage && settled "$(jq -r .payment_hash <<< "$r")"
@@ -67,6 +71,7 @@ checks() { # || return: "set -e" is off while going back
   eventually "$1: the wallet is online" 60 connected || return 1
   eventually "$1: the wallet receives" 60 receives || return 1
   eventually "$1: the wallet pays" 60 pays || return 1
+  eventually "$1: forwards" 60 forwards || return 1
   eventually "$1: routing settings kept" 5 settings || return 1
 }
 version() { cln lsp getinfo | jq -r .version; }
@@ -74,8 +79,6 @@ start_lsp() { # image
   export LSP_IMAGE=$1
   dc up -d --no-deps lsp 2> /dev/null
   eventually "CLN answers" 60 cln lsp getinfo || return 1
-  # it doesn't reopen its stream to the interceptor, so nothing could be received
-  dc restart mixer 2> /dev/null
   is "$(cln lsp getinfo | jq -r .id)" "$LSP_PUBKEY"
 }
 

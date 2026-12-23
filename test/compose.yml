@@ -60,7 +60,7 @@ services:
       BROKER_WS_PORT: "5005"
 
   mixer:
-    image: sphinxlightning/sphinx-mixer:v0.6.50
+    image: sphinxlightning/sphinx-mixer:v0.6.53
     restart: unless-stopped
     depends_on: [broker]
     environment:
