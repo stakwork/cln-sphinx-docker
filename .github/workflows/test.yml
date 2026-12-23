@@ -1,0 +1,31 @@
+name: Test an upgrade
+
+# Builds the image and upgrades a node from the published one to it, with the
+# mixer and a wallet attached (test/upgrade.sh).
+
+on: pull_request
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v5
+        with:
+          context: .
+          load: true
+          tags: cln-sphinx:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - timeout-minutes: 10
+        run: test/upgrade.sh ghcr.io/stakwork/cln-sphinx:latest cln-sphinx:test
