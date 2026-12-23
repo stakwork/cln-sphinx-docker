@@ -1,0 +1,41 @@
+name: Make a version latest
+
+# Points :latest, which swarm hosts pull, at an image that is already published,
+# without building it again, and marks its release as the latest one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release to make latest, e.g. v0.4.2"
+        required: true
+
+jobs:
+  make-latest:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/stakwork/cln-sphinx
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: |
+          set -euo pipefail
+          digest() { docker buildx imagetools inspect "$IMAGE:$1" --format '{{.Manifest.Digest}}'; }
+          gh release view "$TAG" --json tagName --jq .tagName
+          want=$(digest "$TAG")
+          echo "latest was $(digest latest)"
+          docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE@$want"
+          got=$(digest latest)
+          echo "latest is now $got"
+          [ "$got" = "$want" ]
+          gh release edit "$TAG" --prerelease=false --latest

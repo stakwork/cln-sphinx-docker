@@ -33,20 +33,17 @@ Everything is driven by GitHub releases (`.github/workflows/publish.yml`):
    swarm's `vol/<project>/config.yaml` and restart). With a mixer older
    than v0.6.52, restart it after CLN: it doesn't reopen its stream to the
    interceptor.
-5. When it is good, edit the release and untick "pre-release". Republishing
-   as a full release pushes the same build as `:latest`, which is what swarm
-   hosts pull via `scripts/update.sh cln`.
+5. When it is good, run the "Make a version latest" workflow with its tag. It
+   points `:latest`, which swarm hosts pull via `scripts/update.sh cln`, at that
+   same image, and marks the release as the latest. Unticking "pre-release" by
+   hand doesn't move `:latest`.
 
 **First publish only:** GHCR creates the package as private. Swarm hosts
 pull anonymously, so after the first workflow run set the package visibility
 to public under the org's package settings.
 
 If republishing does not retrigger the workflow, create a new release with
-the same tag after deleting the old one, or run the `latest` retag by hand:
-
-```
-docker buildx imagetools create -t ghcr.io/stakwork/cln-sphinx:latest ghcr.io/stakwork/cln-sphinx:v0.4.0
-```
+the same tag after deleting the old one.
 
 ## Local build (optional)
 
