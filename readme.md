@@ -63,7 +63,7 @@ emulation and is slow. Prefer CI.
 | Piece | Source | Notes |
 |---|---|---|
 | lightningd, cln-grpc, all stock plugins | official image | built by upstream's CI from the release tag |
-| `gateway-cln-extension` | https://github.com/stakwork/fedimint branch `intercept-onion-4` | fedimint's gateway plugin patched to intercept every HTLC and forward the raw onion; the mixer connects on grpc port + 200 |
+| `gateway-cln-extension` | https://github.com/stakwork/fedimint branch `intercept-onion-4`, pinned by commit (`FEDIMINT_COMMIT` build arg) | fedimint's gateway plugin patched to intercept every HTLC and forward the raw onion; the mixer connects on grpc port + 200 |
 
 The Rust toolchain for the plugin is pinned (`RUST_VERSION` build arg)
 because the fedimint branch is from April 2024.
