@@ -24,7 +24,9 @@ jobs:
           context: .
           load: true
           tags: cln-sphinx:test
-          cache-from: type=gha
+          cache-from: |
+            type=gha
+            type=registry,ref=ghcr.io/stakwork/cln-sphinx:buildcache-amd64
           cache-to: type=gha,mode=max
 
       - timeout-minutes: 10

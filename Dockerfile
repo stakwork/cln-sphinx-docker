@@ -32,8 +32,12 @@ ARG RUST_VERSION=1.84.0
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain ${RUST_VERSION} --profile minimal
 
 # HTLC interceptor: fedimint's gateway-cln-extension with the sphinx patch
-# (intercept every HTLC and forward the raw onion).
-RUN git clone --depth 1 -b intercept-onion-4 --single-branch https://github.com/stakwork/fedimint.git /tmp/fedimint
+# (intercept every HTLC and forward the raw onion), from its intercept-onion-4
+# branch. Pinned by commit: with a branch name, a cached build keeps the old code.
+ARG FEDIMINT_COMMIT=728773b342a3c2284bd8424b0352921a001ea191
+RUN git init -q /tmp/fedimint && \
+    git -C /tmp/fedimint fetch -q --depth 1 https://github.com/stakwork/fedimint.git ${FEDIMINT_COMMIT} && \
+    git -C /tmp/fedimint checkout -q FETCH_HEAD
 RUN cargo build --release \
     --manifest-path /tmp/fedimint/Cargo.toml \
     --config /tmp/fedimint/.cargo/config.toml \

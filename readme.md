@@ -30,8 +30,9 @@ Everything is driven by GitHub releases (`.github/workflows/publish.yml`):
 3. Publish a GitHub **pre-release** with the new version as the tag, e.g. `v0.4.0`.
    CI builds amd64 + arm64 and pushes `ghcr.io/stakwork/cln-sphinx:v0.4.0`.
 4. Run it on a staging swarm (set `version: "v0.4.0"` on the cln node in that
-   swarm's `vol/<project>/config.yaml` and restart). Restart the mixer after
-   CLN: it doesn't reopen its stream to the interceptor.
+   swarm's `vol/<project>/config.yaml` and restart). With a mixer older
+   than v0.6.52, restart it after CLN: it doesn't reopen its stream to the
+   interceptor.
 5. When it is good, edit the release and untick "pre-release". Republishing
    as a full release pushes the same build as `:latest`, which is what swarm
    hosts pull via `scripts/update.sh cln`.
@@ -62,7 +63,7 @@ emulation and is slow. Prefer CI.
 | Piece | Source | Notes |
 |---|---|---|
 | lightningd, cln-grpc, all stock plugins | official image | built by upstream's CI from the release tag |
-| `gateway-cln-extension` | https://github.com/stakwork/fedimint branch `intercept-onion-4` | fedimint's gateway plugin patched to intercept every HTLC and forward the raw onion; the mixer connects on grpc port + 200 |
+| `gateway-cln-extension` | https://github.com/stakwork/fedimint branch `intercept-onion-4`, pinned by commit (`FEDIMINT_COMMIT` build arg) | fedimint's gateway plugin patched to intercept every HTLC and forward the raw onion; the mixer connects on grpc port + 200 |
 
 The Rust toolchain for the plugin is pinned (`RUST_VERSION` build arg)
 because the fedimint branch is from April 2024.
