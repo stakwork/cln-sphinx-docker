@@ -97,4 +97,4 @@ jobs:
           docker run --rm --entrypoint lightningd "$IMG" --version
           docker run --rm --entrypoint ls "$IMG" -la \
             /usr/local/libexec/c-lightning/plugins/gateway-cln-extension \
-            /usr/libexec/c-lightning/plugins/cln-grpc
+            /usr/local/libexec/c-lightning/plugins/cln-grpc

@@ -1,0 +1,96 @@
+# upgrade.sh's stack: the LSP with its mixer and one wallet, and two plain CLN
+# nodes around it, on regtest.
+name: cln-sphinx-test
+
+x-node: &node
+  image: ${OLD_IMAGE}
+  depends_on: [bitcoind]
+  command: &node-command
+    - --network=regtest
+    - --bitcoin-rpcconnect=bitcoind
+    - --bitcoin-rpcport=18443
+    - --bitcoin-rpcuser=test
+    - --bitcoin-rpcpassword=test
+    - --bind-addr=0.0.0.0:9735
+    - --developer
+    - --dev-bitcoind-poll=1
+    - --dev-fast-gossip
+
+services:
+  bitcoind:
+    image: bitcoin/bitcoin@sha256:97b2ae3833880760b36481cba435de7b6f32218bc8eb6aaa5ac321d9591b9ae4
+    command: -regtest -server -rpcbind=0.0.0.0 -rpcallowip=0.0.0.0/0 -rpcuser=test -rpcpassword=test -fallbackfee=0.00005 -listen=0
+
+  alice: *node
+  bob: *node
+
+  # flags from deploy/v2/docker-compose.yml in stakwork/sphinx. --developer and
+  # the --dev ones only make blocks and gossip arrive faster.
+  lsp:
+    image: ${LSP_IMAGE}
+    depends_on: [bitcoind]
+    command:
+      - --network=regtest
+      - --bitcoin-rpcconnect=bitcoind
+      - --bitcoin-rpcport=18443
+      - --bitcoin-rpcuser=test
+      - --bitcoin-rpcpassword=test
+      - --bind-addr=0.0.0.0:9735
+      - --developer
+      - --dev-bitcoind-poll=1
+      - --dev-fast-gossip
+      - --grpc-host=0.0.0.0
+      - --grpc-port=10009
+      - --log-level=debug
+      - --accept-htlc-tlv-type=133773310
+      - --accept-htlc-tlv-type=13377331
+      - --database-upgrade=true
+      - --cltv-delta=34
+      - --allow-deprecated-apis=true
+      - --plugin=/usr/local/libexec/c-lightning/plugins/gateway-cln-extension
+      - --fm-gateway-listen=0.0.0.0:10209
+    volumes:
+      - lsp:/root/.lightning
+
+  broker:
+    image: sphinxlightning/sphinx-broker:v0.6.50
+    environment:
+      ROOT_PUBKEY: ${LSP_PUBKEY}
+      BROKER_MQTT_PORT: "1883"
+      BROKER_WS_PORT: "5005"
+
+  mixer:
+    image: sphinxlightning/sphinx-mixer:v0.6.50
+    restart: unless-stopped
+    depends_on: [broker]
+    environment:
+      SEED: ${SEED}
+      NETWORK: regtest
+      DB_PATH: /home/data
+      ROCKET_ADDRESS: 0.0.0.0
+      ROCKET_PORT: "8800"
+      CLN_IP: lsp
+      CLN_PORT: "10009"
+      CA_PEM: /cln/regtest/ca.pem
+      CLIENT_PEM: /cln/regtest/client.pem
+      KEY_PEM: /cln/regtest/client-key.pem
+      GATEWAY_IP: lsp
+      GATEWAY_PORT: "10209"
+      BROKER_URL: broker:1883
+    volumes:
+      - mixer:/home
+      - lsp:/cln:ro
+
+  wallet:
+    image: ghcr.io/stakwork/sphinx-daemon:latest
+    depends_on: [mixer]
+    environment:
+      DAEMON_REPLY: none
+      DAEMON_ADMIN_TOKEN: ${WALLET_TOKEN}
+    volumes:
+      - wallet:/data
+
+volumes:
+  lsp:
+  mixer:
+  wallet:

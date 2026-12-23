@@ -4,12 +4,12 @@
 #   builder  -> compiles the HTLC interceptor plugin (gateway-cln-extension)
 #   final    -> official Core Lightning image + that plugin
 #
-# CLN itself is NOT built here. It comes from the official image, which
-# upstream assembles from the signed release tarballs. Pin by digest: the
-# v26.06.7 tag served an unpatched image between 28 Aug and 1 Sep 2026.
-# Digest table: https://github.com/ElementsProject/lightning/releases/tag/v26.06.7
+# CLN itself is NOT built here. It comes from the official image. Pin by digest:
+# the v26.06.7 tag served an unpatched image between 28 Aug and 1 Sep 2026.
+# Upstream's CI compiles the image, so check that its provenance names the
+# release tag's commit (see "Publish" in the readme).
 
-ARG CLN_IMAGE=elementsproject/lightningd:v26.06.7@sha256:0421a5f0d1b2e1ad639edfa17d777816040e3850d91bae7f2d32186d9c1e6da4
+ARG CLN_IMAGE=elementsproject/lightningd:v26.06.12@sha256:daa3a08a04924683de4c523037d56c2ff58bd6b664171f964e83dba76fbb05b1
 
 # Builder must match the runtime image's Debian release (glibc).
 FROM debian:bookworm-slim AS builder
@@ -41,11 +41,7 @@ RUN cargo build --release \
 
 FROM ${CLN_IMAGE}
 
-# 26.06.x installs to /usr/libexec/c-lightning and symlinks the old
-# /usr/local/libexec/c-lightning path to it. sphinx-swarm passes
-#   --plugin=/usr/local/libexec/c-lightning/plugins/gateway-cln-extension
-# so make sure that exact path resolves regardless of how the base is laid out.
-COPY --from=builder /tmp/fedimint/target/release/gateway-cln-extension /usr/libexec/c-lightning/plugins/gateway-cln-extension
-RUN test -x /usr/local/libexec/c-lightning/plugins/gateway-cln-extension || \
-    (mkdir -p /usr/local/libexec/c-lightning/plugins && \
-     ln -s /usr/libexec/c-lightning/plugins/gateway-cln-extension /usr/local/libexec/c-lightning/plugins/gateway-cln-extension)
+# /usr/local/libexec/c-lightning is where CLN lives in the official image, or a
+# symlink to it (v26.06.7), so this one path works for both. It is also the path
+# sphinx-swarm and deploy/v2 pass to --plugin.
+COPY --from=builder /tmp/fedimint/target/release/gateway-cln-extension /usr/local/libexec/c-lightning/plugins/gateway-cln-extension
